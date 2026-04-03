@@ -4,7 +4,7 @@
  */
 
 import { View, StyleSheet } from 'react-native';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -33,7 +33,7 @@ interface BoardProps {
   /** 클리어 애니메이션 완료 콜백 */
   onClearAnimationDone: () => void;
   /** 보드 View ref (좌표 측정용) */
-  boardViewRef: React.RefObject<View>;
+  boardViewRef: React.RefObject<View | null>;
   /** 레이아웃 변경 시 좌표 재측정 */
   onLayout: () => void;
 }
@@ -130,9 +130,10 @@ export default function Board({
   boardViewRef,
   onLayout,
 }: BoardProps) {
-  // 클리어 셀 빠른 조회용 Set
-  const clearingSet = new Set(
-    clearingCells.map((p) => `${p.row},${p.col}`),
+  // 클리어 셀 빠른 조회용 Set — clearingCells 변경 시에만 재생성
+  const clearingSet = useMemo(
+    () => new Set(clearingCells.map((p) => `${p.row},${p.col}`)),
+    [clearingCells],
   );
 
   let isFirstClearing = true;

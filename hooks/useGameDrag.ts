@@ -25,7 +25,7 @@ interface UseGameDragResult {
   /** 플로팅 블록 투명도 (shared value) */
   floatOpacity: ReturnType<typeof useSharedValue<number>>;
   /** 보드 View ref */
-  boardViewRef: React.RefObject<View>;
+  boardViewRef: React.RefObject<View | null>;
   /** 보드 좌표 측정 */
   measure: () => void;
   /** 드래그 시작 */
@@ -54,7 +54,7 @@ export function useGameDrag(cellSpan: number): UseGameDragResult {
 
   // 보드 절대 좌표
   const boardPos = useRef({ x: 0, y: 0 });
-  const boardViewRef = useRef<View>(null);
+  const boardViewRef = useRef<View | null>(null);
 
   // 드래그 UI 상태
   const [dragIdx, setDragIdx] = useState<number | null>(null);

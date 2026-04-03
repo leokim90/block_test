@@ -23,6 +23,7 @@ import {
 } from '../lib/engine';
 import { createPieceSet } from '../lib/blocks';
 import { saveHighScore, loadHighScore } from '../lib/scoring';
+import { BOARD_SIZE } from '../constants/theme';
 import {
   hapticPlace,
   hapticClear,
@@ -122,12 +123,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
       // 클리어할 셀 좌표 수집
       const clearCells: Position[] = [];
       for (const r of rows) {
-        for (let c = 0; c < 8; c++) {
+        for (let c = 0; c < BOARD_SIZE; c++) {
           clearCells.push({ row: r, col: c });
         }
       }
       for (const c of cols) {
-        for (let r = 0; r < 8; r++) {
+        for (let r = 0; r < BOARD_SIZE; r++) {
           // 가로/세로 교차점 중복 방지
           if (!rows.includes(r)) {
             clearCells.push({ row: r, col: c });

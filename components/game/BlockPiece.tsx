@@ -7,8 +7,7 @@ import { View, StyleSheet } from 'react-native';
 import { useMemo } from 'react';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
+  SharedValue,
   withTiming,
   runOnJS,
 } from 'react-native-reanimated';
@@ -29,9 +28,9 @@ interface BlockPieceProps {
   onDragEnd: (absoluteX: number, absoluteY: number, index: number) => void;
   onDragCancel: () => void;
   /** 플로팅 블록 위치 업데이트용 shared values */
-  floatX: Animated.SharedValue<number>;
-  floatY: Animated.SharedValue<number>;
-  floatOpacity: Animated.SharedValue<number>;
+  floatX: SharedValue<number>;
+  floatY: SharedValue<number>;
+  floatOpacity: SharedValue<number>;
 }
 
 /** 트레이의 블록 조각 1개 */
@@ -75,7 +74,7 @@ export default function BlockPiece({
           runOnJS(onDragCancel)();
         })
         .minDistance(5),
-    [piece.id],
+    [piece.id, index],
   );
 
   return (

@@ -58,7 +58,7 @@ export const LIGHT_THEME = {
   gameOver: '#E74C3C',
 } as const;
 
-export type ThemeColors = typeof DARK_THEME;
+export type ThemeColors = { [K in keyof typeof DARK_THEME]: string };
 
 // --- 레이아웃 상수 ---
 
