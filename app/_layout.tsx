@@ -8,6 +8,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useGameStore } from '../stores/gameStore';
+import { preloadSounds } from '../lib/sounds';
 
 export default function RootLayout() {
   const loadSavedData = useGameStore((s) => s.loadSavedData);
@@ -15,6 +16,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     loadSavedData();
+    preloadSounds();
   }, []);
 
   return (

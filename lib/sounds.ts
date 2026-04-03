@@ -4,6 +4,60 @@
  */
 
 import * as Haptics from 'expo-haptics';
+import { Audio } from 'expo-av';
+
+// --- 사운드 캐시 ---
+let soundPlace: Audio.Sound | null = null;
+let soundClear: Audio.Sound | null = null;
+let soundCombo: Audio.Sound | null = null;
+let soundGameOver: Audio.Sound | null = null;
+
+/** 앱 시작 시 사운드 프리로드 */
+export async function preloadSounds(): Promise<void> {
+  try {
+    const [p, cl, co, go] = await Promise.all([
+      Audio.Sound.createAsync(require('../assets/sounds/place.mp3')),
+      Audio.Sound.createAsync(require('../assets/sounds/clear.mp3')),
+      Audio.Sound.createAsync(require('../assets/sounds/combo.mp3')),
+      Audio.Sound.createAsync(require('../assets/sounds/gameover.mp3')),
+    ]);
+    soundPlace = p.sound;
+    soundClear = cl.sound;
+    soundCombo = co.sound;
+    soundGameOver = go.sound;
+  } catch {}
+}
+
+/** 사운드 재생 (처음부터 다시) */
+async function play(sound: Audio.Sound | null): Promise<void> {
+  if (!sound) return;
+  try {
+    await sound.setPositionAsync(0);
+    await sound.playAsync();
+  } catch {}
+}
+
+// --- 사운드 재생 ---
+
+/** 블록 배치 효과음 */
+export async function playPlace(): Promise<void> {
+  await play(soundPlace);
+}
+
+/** 줄 클리어 효과음 */
+export async function playClear(): Promise<void> {
+  await play(soundClear);
+}
+
+/** 콤보 효과음 */
+export async function playCombo(): Promise<void> {
+  await play(soundCombo);
+}
+
+/** 게임 오버 효과음 */
+export async function playGameOver(): Promise<void> {
+  await play(soundGameOver);
+}
 
 // --- 햅틱 피드백 ---
 
@@ -24,31 +78,13 @@ export async function hapticClear(): Promise<void> {
 /** 콤보 달성 시 강한 진동 */
 export async function hapticCombo(): Promise<void> {
   try {
-    await Haptics.notificationAsync(
-      Haptics.NotificationFeedbackType.Success
-    );
+    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   } catch {}
 }
 
 /** 게임 오버 시 에러 진동 */
 export async function hapticGameOver(): Promise<void> {
   try {
-    await Haptics.notificationAsync(
-      Haptics.NotificationFeedbackType.Error
-    );
+    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
   } catch {}
 }
-
-// --- 사운드 함수 stub (Task 4에서 expo-av 실제 구현으로 교체) ---
-
-/** 블록 배치 효과음 */
-export async function playPlace(): Promise<void> {}
-
-/** 줄 클리어 효과음 */
-export async function playClear(): Promise<void> {}
-
-/** 콤보 달성 효과음 */
-export async function playCombo(): Promise<void> {}
-
-/** 게임 오버 효과음 */
-export async function playGameOver(): Promise<void> {}
