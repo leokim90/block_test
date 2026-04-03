@@ -59,3 +59,14 @@ export const LIGHT_THEME = {
 } as const;
 
 export type ThemeColors = typeof DARK_THEME;
+
+// --- 레이아웃 상수 ---
+
+/** 보드 좌우 여백 */
+export const BOARD_MARGIN_H = 16;
+/** 보드 내부 패딩 */
+export const BOARD_PAD = 4;
+/** 드래그 시 손가락 위 오프셋 */
+export const FLOAT_OFFSET_Y = -80;
+/** 트레이 블록 셀 크기 */
+export const PIECE_CELL = 16;
