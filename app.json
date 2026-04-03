@@ -27,6 +27,13 @@
     },
     "plugins": [
       "expo-router"
-    ]
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "4a97bdb4-8e12-4c6b-80c7-f7f2e24f1b19"
+      }
+    },
+    "owner": "leokim90"
   }
 }
