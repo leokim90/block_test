@@ -77,3 +77,13 @@ export interface ScoreEvent {
   /** 총 점수 */
   total: number;
 }
+
+// --- 클리어 애니메이션 ---
+
+/** 클리어 애니메이션 진행 중인 셀들 */
+export interface ClearingState {
+  /** 클리어 중인 셀 좌표 목록 */
+  cells: Position[];
+  /** 클리어 이후 적용할 보드 */
+  boardAfterClear: Board;
+}

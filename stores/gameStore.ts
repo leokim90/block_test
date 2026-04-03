@@ -10,6 +10,7 @@ import {
   GamePhase,
   Position,
   Settings,
+  ClearingState,
 } from '../types/game';
 import {
   createEmptyBoard,
@@ -22,7 +23,16 @@ import {
 } from '../lib/engine';
 import { createPieceSet } from '../lib/blocks';
 import { saveHighScore, loadHighScore } from '../lib/scoring';
-import { hapticPlace, hapticClear, hapticCombo, hapticGameOver } from '../lib/sounds';
+import {
+  hapticPlace,
+  hapticClear,
+  hapticCombo,
+  hapticGameOver,
+  playPlace,
+  playClear,
+  playCombo,
+  playGameOver,
+} from '../lib/sounds';
 
 interface GameStore {
   // 상태
@@ -33,10 +43,14 @@ interface GameStore {
   combo: number;
   phase: GamePhase;
   settings: Settings;
+  /** 줄 클리어 애니메이션 중인 상태 (null이면 애니메이션 없음) */
+  clearingState: ClearingState | null;
 
   // 액션
   startGame: () => void;
   place: (pieceIndex: number, pos: Position) => void;
+  /** 클리어 애니메이션 완료 후 호출 — 실제 보드 갱신 */
+  finishClearing: () => void;
   loadSavedData: () => Promise<void>;
   toggleSound: () => void;
   toggleHaptic: () => void;
@@ -56,6 +70,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     hapticEnabled: true,
     theme: 'dark',
   },
+  clearingState: null,
 
   // --- 게임 시작 ---
   startGame: () => {
@@ -66,41 +81,33 @@ export const useGameStore = create<GameStore>((set, get) => ({
       score: 0,
       combo: 0,
       phase: 'playing',
+      clearingState: null,
     });
   },
 
   // --- 블록 배치 ---
   place: (pieceIndex: number, pos: Position) => {
-    const { board, currentPieces, score, highScore, combo, settings } =
-      get();
+    const { board, currentPieces, score, highScore, combo, settings } = get();
     const piece = currentPieces[pieceIndex];
     if (!piece || !canPlace(board, piece, pos)) return;
 
     // 블록 배치
-    let newBoard = placePiece(board, piece, pos);
+    const boardAfterPlace = placePiece(board, piece, pos);
+
+    // 피드백: 배치
     if (settings.hapticEnabled) hapticPlace();
+    if (settings.soundEnabled) playPlace();
 
     // 줄 클리어 체크
-    const { rows, cols } = findCompletedLines(newBoard);
+    const { rows, cols } = findCompletedLines(boardAfterPlace);
     const linesCleared = rows.length + cols.length;
-
-    // 콤보 계산: 줄 클리어 발생 시 콤보 증가, 아니면 리셋
     const newCombo = linesCleared > 0 ? combo + 1 : 0;
-
-    if (linesCleared > 0) {
-      newBoard = clearLines(newBoard, rows, cols);
-      if (settings.hapticEnabled) {
-        if (newCombo >= 2) hapticCombo();
-        else hapticClear();
-      }
-    }
 
     // 점수 계산
     const scoreEvent = calculateScore(piece, linesCleared, newCombo);
     const newScore = score + scoreEvent.total;
     const newHighScore = Math.max(newScore, highScore);
 
-    // 최고 점수 갱신 시 저장
     if (newHighScore > highScore) {
       saveHighScore(newHighScore);
     }
@@ -108,23 +115,81 @@ export const useGameStore = create<GameStore>((set, get) => ({
     // 배치한 블록 제거
     const newPieces = [...currentPieces];
     newPieces[pieceIndex] = null;
-
-    // 3개 모두 사용했으면 새 세트 생성
     const allUsed = newPieces.every((p) => p === null);
     const finalPieces = allUsed ? createPieceSet() : newPieces;
 
-    // 게임 오버 판정
-    const gameOver = isGameOver(newBoard, finalPieces);
-    if (gameOver && settings.hapticEnabled) {
-      hapticGameOver();
+    if (linesCleared > 0) {
+      // 클리어할 셀 좌표 수집
+      const clearCells: Position[] = [];
+      for (const r of rows) {
+        for (let c = 0; c < 8; c++) {
+          clearCells.push({ row: r, col: c });
+        }
+      }
+      for (const c of cols) {
+        for (let r = 0; r < 8; r++) {
+          // 가로/세로 교차점 중복 방지
+          if (!rows.includes(r)) {
+            clearCells.push({ row: r, col: c });
+          }
+        }
+      }
+
+      const boardAfterClear = clearLines(boardAfterPlace, rows, cols);
+
+      // 피드백: 클리어
+      if (settings.hapticEnabled) {
+        if (newCombo >= 2) hapticCombo();
+        else hapticClear();
+      }
+      if (settings.soundEnabled) {
+        if (newCombo >= 2) playCombo();
+        else playClear();
+      }
+
+      // 애니메이션 상태로 전환 (보드는 아직 클리어 전 상태 유지)
+      set({
+        board: boardAfterPlace,
+        currentPieces: finalPieces,
+        score: newScore,
+        highScore: newHighScore,
+        combo: newCombo,
+        clearingState: { cells: clearCells, boardAfterClear },
+      });
+    } else {
+      // 클리어 없음 — 즉시 게임오버 판정
+      const gameOver = isGameOver(boardAfterPlace, finalPieces);
+      if (gameOver) {
+        if (settings.hapticEnabled) hapticGameOver();
+        if (settings.soundEnabled) playGameOver();
+      }
+
+      set({
+        board: boardAfterPlace,
+        currentPieces: finalPieces,
+        score: newScore,
+        highScore: newHighScore,
+        combo: newCombo,
+        phase: gameOver ? 'gameover' : 'playing',
+        clearingState: null,
+      });
+    }
+  },
+
+  // --- 클리어 애니메이션 완료 후 호출 ---
+  finishClearing: () => {
+    const { clearingState, currentPieces, settings } = get();
+    if (!clearingState) return;
+
+    const gameOver = isGameOver(clearingState.boardAfterClear, currentPieces);
+    if (gameOver) {
+      if (settings.hapticEnabled) hapticGameOver();
+      if (settings.soundEnabled) playGameOver();
     }
 
     set({
-      board: newBoard,
-      currentPieces: finalPieces,
-      score: newScore,
-      highScore: newHighScore,
-      combo: newCombo,
+      board: clearingState.boardAfterClear,
+      clearingState: null,
       phase: gameOver ? 'gameover' : 'playing',
     });
   },
@@ -138,18 +203,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
   // --- 설정 토글 ---
   toggleSound: () =>
     set((state) => ({
-      settings: {
-        ...state.settings,
-        soundEnabled: !state.settings.soundEnabled,
-      },
+      settings: { ...state.settings, soundEnabled: !state.settings.soundEnabled },
     })),
 
   toggleHaptic: () =>
     set((state) => ({
-      settings: {
-        ...state.settings,
-        hapticEnabled: !state.settings.hapticEnabled,
-      },
+      settings: { ...state.settings, hapticEnabled: !state.settings.hapticEnabled },
     })),
 
   toggleTheme: () =>

@@ -38,3 +38,17 @@ export async function hapticGameOver(): Promise<void> {
     );
   } catch {}
 }
+
+// --- 사운드 함수 stub (Task 4에서 expo-av 실제 구현으로 교체) ---
+
+/** 블록 배치 효과음 */
+export async function playPlace(): Promise<void> {}
+
+/** 줄 클리어 효과음 */
+export async function playClear(): Promise<void> {}
+
+/** 콤보 달성 효과음 */
+export async function playCombo(): Promise<void> {}
+
+/** 게임 오버 효과음 */
+export async function playGameOver(): Promise<void> {}
